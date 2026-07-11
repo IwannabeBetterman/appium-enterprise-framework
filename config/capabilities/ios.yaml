@@ -1,0 +1,8 @@
+platformName: iOS
+automationName: XCUITest
+deviceName: iPhone 15
+platformVersion: "17.0"
+bundleId: com.example.app
+noReset: true
+newCommandTimeout: 300
+autoAcceptAlerts: true

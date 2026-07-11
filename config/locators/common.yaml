@@ -1,0 +1,15 @@
+loading_spinner:
+  android:
+    strategy: id
+    value: "com.example:id/loading"
+  ios:
+    strategy: accessibility_id
+    value: "loadingIndicator"
+
+toast_message:
+  android:
+    strategy: xpath
+    value: "//android.widget.Toast"
+  ios:
+    strategy: accessibility_id
+    value: "toastMessage"

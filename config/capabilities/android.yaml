@@ -1,0 +1,8 @@
+platformName: Android
+automationName: UiAutomator2
+deviceName: emulator-5554
+appPackage: com.zhao.myreader
+appActivity: com.zhao.myreader.ui.home.MainActivity
+noReset: true
+newCommandTimeout: 300
+autoGrantPermissions: true

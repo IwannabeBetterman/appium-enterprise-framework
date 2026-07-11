@@ -1,0 +1,14 @@
+dev:
+  appium_server_url: "http://127.0.0.1:4723"
+  implicit_wait: 10
+  explicit_wait: 30
+
+staging:
+  appium_server_url: "http://127.0.0.1:4723"
+  implicit_wait: 15
+  explicit_wait: 45
+
+docker:
+  appium_server_url: "http://appium:4723"
+  implicit_wait: 10
+  explicit_wait: 30

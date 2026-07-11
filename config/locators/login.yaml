@@ -1,0 +1,39 @@
+username_input:
+  android:
+    strategy: id
+    value: "com.example:id/username"
+  ios:
+    strategy: accessibility_id
+    value: "usernameField"
+
+password_input:
+  android:
+    strategy: id
+    value: "com.example:id/password"
+  ios:
+    strategy: accessibility_id
+    value: "passwordField"
+
+login_button:
+  android:
+    strategy: id
+    value: "com.example:id/login_btn"
+  ios:
+    strategy: accessibility_id
+    value: "loginButton"
+
+welcome_message:
+  android:
+    strategy: id
+    value: "com.example:id/welcome_text"
+  ios:
+    strategy: accessibility_id
+    value: "welcomeLabel"
+
+error_message:
+  android:
+    strategy: id
+    value: "com.example:id/error_text"
+  ios:
+    strategy: accessibility_id
+    value: "errorLabel"

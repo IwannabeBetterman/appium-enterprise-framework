@@ -1,0 +1,10 @@
+# 主页元素定位器（可选，用于 UI 层验证）
+# 使用 Appium Inspector 或 uiautomatorviewer 获取真实 id 后替换下方 value
+
+home_title:
+  android:
+    strategy: id
+    value: "com.zhao.myreader:id/title"
+  ios:
+    strategy: accessibility_id
+    value: "homeTitle"

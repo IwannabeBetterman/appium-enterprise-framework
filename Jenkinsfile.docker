@@ -1,0 +1,62 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
+    }
+
+    parameters {
+        choice(name: 'ENV', choices: ['docker', 'dev'], description: 'Environment')
+        string(name: 'DEVICE', defaultValue: 'host.docker.internal:5554', description: 'Device id inside Docker')
+        string(name: 'TEST_PATH', defaultValue: 'tests/android/test_home.py -m smoke', description: 'Test path and markers')
+        string(name: 'RERUNS', defaultValue: '1', description: 'Number of reruns on failure')
+    }
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'appium-framework'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Start Appium Container') {
+            steps {
+                sh 'docker compose up -d appium'
+                sh 'docker compose ps'
+            }
+        }
+
+        stage('Run Tests in Container') {
+            steps {
+                sh """
+                docker compose run --rm test-runner \\
+                  pytest ${params.TEST_PATH} \\
+                  --platform=android \\
+                  --env=${params.ENV} \\
+                  --device=${params.DEVICE} \\
+                  -v --reruns ${params.RERUNS}
+                """
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker compose logs --no-color appium > appium-docker.log || true'
+            allure includeProperties: false, jdk: '', results: [[path: 'reports/allure-results']]
+            archiveArtifacts artifacts: 'reports/allure-results/**, logs/*.log, appium-docker.log', allowEmptyArchive: true
+        }
+        success {
+            echo 'Docker UI tests passed.'
+        }
+        failure {
+            echo 'Docker UI tests failed.'
+        }
+    }
+}
