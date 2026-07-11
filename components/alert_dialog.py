@@ -1,3 +1,11 @@
+"""
+可复用 UI 组件 — 跨页面共享的弹窗、Loading、Toast 等交互。
+
+继承 BasePage，使用 common.yaml 中的公共定位器，可在任意 Page 中组合使用：
+    dialog = AlertDialog(driver, platform, explicit_wait)
+    dialog.wait_for_loading_complete()
+"""
+
 import allure
 from appium.webdriver.webdriver import WebDriver
 

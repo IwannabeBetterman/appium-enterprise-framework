@@ -1,3 +1,18 @@
+"""
+pytest 全局配置与 Fixture 定义。
+
+Fixture 依赖链：
+    platform / env_name / device_override
+        → config_loader
+            → driver_manager (function scope, 每用例独立 Session)
+                → driver / login_page / home_page
+
+自动执行的 fixture：
+    - configure_logging：按 .env 设置日志级别
+    - capture_screenshot_on_failure：用例失败时截图并附加到 Allure
+    - allure_environment：写入 environment.properties 与 categories.json
+"""
+
 import json
 from pathlib import Path
 
@@ -19,6 +34,7 @@ ALLURE_RESULTS_DIR = PROJECT_ROOT / "reports" / "allure-results"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
+    """注册框架专用 CLI 参数，与 README 中的 --platform / --env / --device 对应。"""
     parser.addoption("--platform", action="store", default=None, help="Target platform: android | ios")
     parser.addoption("--env", action="store", default=None, help="Environment: dev | staging")
     parser.addoption("--device", action="store", default=None, help="Override device name")
@@ -26,8 +42,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 @pytest.fixture(scope="session")
 def platform(request: pytest.FixtureRequest) -> Platform:
-    platform_value = request.config.getoption("--platform")
-    return Platform.from_string(platform_value or "android")
+    return Platform.from_string(request.config.getoption("--platform") or "android")
 
 
 @pytest.fixture(scope="session")
@@ -42,6 +57,7 @@ def device_override(request: pytest.FixtureRequest) -> str | None:
 
 @pytest.fixture(scope="session")
 def config_loader(platform: Platform, env_name: str, device_override: str | None) -> ConfigLoader:
+    """Session 级配置，整个测试运行期间平台与环境不变。"""
     return ConfigLoader(platform=platform, env=env_name, device=device_override)
 
 
@@ -55,6 +71,7 @@ def configure_logging(config_loader: ConfigLoader) -> None:
 
 @pytest.fixture(scope="function")
 def driver_manager(config_loader: ConfigLoader) -> DriverManager:
+    """每个测试函数独立创建并销毁 Appium Session，保证用例隔离。"""
     manager = DriverManager(config_loader)
     manager.start_driver()
     yield manager
@@ -63,11 +80,13 @@ def driver_manager(config_loader: ConfigLoader) -> DriverManager:
 
 @pytest.fixture(scope="function")
 def driver(driver_manager: DriverManager):
+    """直接暴露 WebDriver 实例，适合不经过 Page Object 的低层操作。"""
     return driver_manager.driver
 
 
 @pytest.fixture(scope="function")
 def login_page(driver_manager: DriverManager, config_loader: ConfigLoader):
+    """按平台返回对应的 LoginPage 实例。"""
     driver = driver_manager.driver
     runtime = config_loader.get_runtime_config()
     explicit_wait = runtime["explicit_wait"]
@@ -79,6 +98,7 @@ def login_page(driver_manager: DriverManager, config_loader: ConfigLoader):
 
 @pytest.fixture(scope="function")
 def home_page(driver_manager: DriverManager, config_loader: ConfigLoader):
+    """Android 首页 Page，从 capabilities 注入期望的 package / activity。"""
     driver = driver_manager.driver
     runtime = config_loader.get_runtime_config()
     caps = runtime["capabilities"]
@@ -96,6 +116,7 @@ def home_page(driver_manager: DriverManager, config_loader: ConfigLoader):
 
 @pytest.fixture(scope="function", autouse=True)
 def capture_screenshot_on_failure(request: pytest.FixtureRequest, driver_manager: DriverManager):
+    """测试结束后检查调用阶段是否失败，失败则自动截图。"""
     yield
     if hasattr(request.node, "rep_call") and request.node.rep_call.failed:
         try:
@@ -108,6 +129,7 @@ def capture_screenshot_on_failure(request: pytest.FixtureRequest, driver_manager
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
+    """将 setup / call / teardown 各阶段的报告对象挂到 item 上，供截图 fixture 读取。"""
     outcome = yield
     rep = outcome.get_result()
     setattr(item, f"rep_{rep.when}", rep)
@@ -119,6 +141,7 @@ def allure_environment(
     env_name: str,
     config_loader: ConfigLoader,
 ) -> None:
+    """在 Allure 报告中写入运行环境元数据与失败分类规则。"""
     ALLURE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     runtime = config_loader.get_runtime_config()
     caps = runtime["capabilities"]

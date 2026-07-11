@@ -1,3 +1,5 @@
+"""日志初始化 — 配置 loguru 同时输出到控制台与按日轮转的文件。"""
+
 import sys
 from pathlib import Path
 
@@ -8,6 +10,12 @@ LOG_DIR.mkdir(exist_ok=True)
 
 
 def setup_logger(level: str = "INFO") -> None:
+    """
+    初始化全局 logger。
+
+    - stderr：彩色格式，便于本地调试
+    - logs/appium_{date}.log：按日轮转，保留 30 天
+    """
     logger.remove()
     logger.add(
         sys.stderr,
@@ -27,4 +35,5 @@ def setup_logger(level: str = "INFO") -> None:
     )
 
 
+# 模块导入时以默认 INFO 级别初始化，conftest 会在 session 开始时按配置重新设置
 setup_logger()

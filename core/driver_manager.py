@@ -1,3 +1,5 @@
+"""Driver 生命周期管理 — 负责 Appium Session 的创建、销毁与应用重启。"""
+
 from typing import Any
 
 from appium import webdriver
@@ -11,6 +13,13 @@ from core.platform import Platform
 
 
 class DriverManager:
+    """
+    Appium WebDriver 管理器。
+
+    每个测试函数通过 conftest 的 fixture 获得独立 Session：
+    start_driver() 在测试前调用，quit_driver() 在测试后自动清理。
+    """
+
     def __init__(self, config: ConfigLoader) -> None:
         self._config = config
         self._driver: WebDriver | None = None
@@ -27,6 +36,7 @@ class DriverManager:
         return self._config.platform
 
     def start_driver(self) -> WebDriver:
+        """连接 Appium Server 并创建 Session，设置隐式等待。"""
         if self._driver is not None:
             logger.warning("Driver already started, returning existing session")
             return self._driver
@@ -47,12 +57,14 @@ class DriverManager:
         return self._driver
 
     def quit_driver(self) -> None:
+        """关闭 Session 并释放资源。"""
         if self._driver is not None:
             logger.info("Quitting Appium driver")
             self._driver.quit()
             self._driver = None
 
     def restart_app(self) -> None:
+        """通过 terminate + activate 重启被测应用，无需重建 Session。"""
         driver = self.driver
         caps = self._runtime["capabilities"]
         if self.platform.is_android:
@@ -68,6 +80,7 @@ class DriverManager:
         logger.info("App restarted")
 
     def _build_options(self, caps: dict[str, Any]) -> UiAutomator2Options | XCUITestOptions:
+        """按平台选择 W3C Options 类，并将 YAML capabilities 逐项注入。"""
         if self.platform.is_android:
             options = UiAutomator2Options()
         else:

@@ -1,3 +1,11 @@
+"""
+Page Object 基类 — 封装元素查找、交互与 Allure 步骤记录。
+
+子类只需：
+1. 设置 LOCATOR_FILE 指向 config/locators/ 下的 YAML 文件名
+2. 实现业务方法（login、submit 等），内部调用 click / input_text 等原子操作
+"""
+
 import allure
 from appium.webdriver.webdriver import WebDriver
 from loguru import logger
@@ -10,6 +18,7 @@ from utils.wait_utils import WaitUtils
 
 
 class BasePage:
+    # 子类覆盖此属性，对应 config/locators/{LOCATOR_FILE}.yaml
     LOCATOR_FILE: str = "common"
 
     def __init__(self, driver: WebDriver, platform: Platform, explicit_wait: int = 30) -> None:
@@ -20,6 +29,7 @@ class BasePage:
         self.locator_resolver = LocatorResolver(platform)
 
     def _resolve(self, locator_key: str) -> tuple[str, str]:
+        """将 YAML 中的逻辑键名解析为 (AppiumBy 策略, 定位值) 元组。"""
         return self.locator_resolver.resolve(self.LOCATOR_FILE, locator_key)
 
     @allure.step("Find element: {locator_key}")
@@ -51,6 +61,7 @@ class BasePage:
 
     @allure.step("Check if displayed: {locator_key}")
     def is_displayed(self, locator_key: str, timeout: int | None = None) -> bool:
+        """等待元素可见，超时或不存在时返回 False 而非抛异常。"""
         try:
             locator = self._resolve(locator_key)
             self.wait_utils.wait_for_visible(locator, timeout)
@@ -65,6 +76,7 @@ class BasePage:
         return self.wait_utils.wait_for_invisible(locator, timeout)
 
     def press_back(self) -> None:
+        """Android 返回键；iOS 无物理返回键，需改用导航栏按钮。"""
         if self.platform.is_android:
             self.gesture_utils.press_back()
         else:

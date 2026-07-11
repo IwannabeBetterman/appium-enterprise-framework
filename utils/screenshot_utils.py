@@ -1,3 +1,5 @@
+"""截图工具 — 保存 PNG 到 reports/screenshots/ 并可选附加到 Allure 报告。"""
+
 from datetime import datetime
 from pathlib import Path
 
@@ -14,6 +16,7 @@ class ScreenshotUtils:
         self.driver = driver
 
     def take_screenshot(self, name: str | None = None) -> Path:
+        """截取当前屏幕并保存，文件名自动附加时间戳。"""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{name or 'screenshot'}_{timestamp}.png"
         filepath = SCREENSHOT_DIR / filename
@@ -22,6 +25,7 @@ class ScreenshotUtils:
         return filepath
 
     def attach_to_allure(self, name: str | None = None) -> Path:
+        """截图并作为 PNG 附件写入 Allure 结果目录。"""
         filepath = self.take_screenshot(name)
         with open(filepath, "rb") as f:
             allure.attach(
